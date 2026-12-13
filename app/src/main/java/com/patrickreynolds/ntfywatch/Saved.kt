@@ -6,9 +6,16 @@ import android.content.SharedPreferences
 class Saved(context: Context) {
     private val prefs = context.getSharedPreferences("ntfy", Context.MODE_PRIVATE)
 
-    val topic: String? get() = prefs.getString(TOPIC, null)
-    val messages: List<Message> get() = Ntfy.fromJson(prefs.getString(MESSAGES, null))
-    val hasCheckedOnce: Boolean get() = prefs.getBoolean(CHECKED_ONCE, false)
+    var inbox: Inbox
+        get() = Ntfy.inboxFromJson(prefs.getString(INBOX, null)) ?: Ntfy.inboxFromSingleTopic(
+            prefs.getString(OLD_TOPIC, null),
+            prefs.getString(OLD_MESSAGES, null),
+            prefs.getBoolean(OLD_CHECKED_ONCE, false),
+        )
+        set(value) = prefs.edit()
+            .putString(INBOX, Ntfy.inboxToJson(value))
+            .remove(OLD_TOPIC).remove(OLD_MESSAGES).remove(OLD_CHECKED_ONCE)
+            .apply()
 
     var checkEveryMinutes: Int
         get() = prefs.getInt(CHECK_EVERY, Choices.DEFAULT_CHECK_EVERY)
@@ -23,17 +30,6 @@ class Saved(context: Context) {
         get() = prefs.getLong(CAFFEINE_UNTIL, 0)
         set(value) = prefs.edit().putLong(CAFFEINE_UNTIL, value).apply()
 
-    fun changeTopic(topic: String) {
-        prefs.edit().remove(MESSAGES).remove(CHECKED_ONCE).putString(TOPIC, topic).apply()
-    }
-
-    fun saveCheck(messages: List<Message>) {
-        prefs.edit()
-            .putString(MESSAGES, Ntfy.toJson(messages))
-            .putBoolean(CHECKED_ONCE, true)
-            .apply()
-    }
-
     fun listen(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
         prefs.registerOnSharedPreferenceChangeListener(listener)
 
@@ -41,9 +37,10 @@ class Saved(context: Context) {
         prefs.unregisterOnSharedPreferenceChangeListener(listener)
 
     private companion object {
-        const val TOPIC = "topic"
-        const val MESSAGES = "messages"
-        const val CHECKED_ONCE = "checked_once"
+        const val INBOX = "inbox"
+        const val OLD_TOPIC = "topic"
+        const val OLD_MESSAGES = "messages"
+        const val OLD_CHECKED_ONCE = "checked_once"
         const val CHECK_EVERY = "check_every_minutes"
         const val CAFFEINE_EVERY = "caffeine_every_minutes"
         const val CAFFEINE_FOR = "caffeine_for_minutes"

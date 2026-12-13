@@ -20,7 +20,7 @@ class NtfyTest {
         """.trimIndent()
 
         assertEquals(
-            listOf(Message("b", 200, "Hi", "Hello"), Message("d", 400, "", "No title")),
+            listOf(Message("b", 200, "Hi", "Hello", "t"), Message("d", 400, "", "No title", "t")),
             Ntfy.parse(body),
         )
     }

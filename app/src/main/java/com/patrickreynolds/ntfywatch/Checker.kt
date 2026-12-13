@@ -42,16 +42,21 @@ object Checker {
 
     suspend fun check(context: Context): Result<Unit> = oneAtATime.withLock {
         withContext(Dispatchers.IO) {
-            runCatching {
-                val saved = Saved(context)
-                val topic = saved.topic ?: return@runCatching
-                val before = saved.messages
-                val fetched = Ntfy.parse(download(Ntfy.pollUrl(topic, before.firstOrNull()?.id)))
-                val fresh = Ntfy.unseen(before, fetched)
-                val isFirstCheck = !saved.hasCheckedOnce
-                saved.saveCheck(Ntfy.merge(before, fetched))
-                if (!isFirstCheck) fresh.forEach { notify(context, it) }
+            val saved = Saved(context)
+            val before = saved.inbox
+            val results = before.topics.associateWith { topic ->
+                runCatching { Ntfy.parse(download(Ntfy.pollUrl(topic, before.newestIds[topic]))) }
             }
+            var inbox = saved.inbox
+            val toNotify = mutableListOf<Message>()
+            for ((topic, result) in results) {
+                val (next, fresh) = inbox.receive(topic, result.getOrNull() ?: continue)
+                inbox = next
+                toNotify += fresh
+            }
+            saved.inbox = inbox
+            toNotify.forEach { notify(context, it) }
+            results.values.firstOrNull { it.isFailure }?.map {} ?: Result.success(Unit)
         }
     }
 
@@ -83,7 +88,7 @@ object Checker {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(message.title.ifBlank { context.getString(R.string.app_name) })
+            .setContentTitle(message.title.ifBlank { message.topic })
             .setContentText(message.text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message.text))
             .setContentIntent(open)
