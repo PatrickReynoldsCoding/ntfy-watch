@@ -25,44 +25,19 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.TimeUnit
 
-class Saved(context: Context) {
-    private val prefs = context.getSharedPreferences("ntfy", Context.MODE_PRIVATE)
-
-    val topic: String? get() = prefs.getString(TOPIC, null)
-    val messages: List<Message> get() = Ntfy.fromJson(prefs.getString(MESSAGES, null))
-    val hasCheckedOnce: Boolean get() = prefs.getBoolean(CHECKED_ONCE, false)
-
-    fun changeTopic(topic: String) {
-        prefs.edit().clear().putString(TOPIC, topic).apply()
-    }
-
-    fun saveCheck(messages: List<Message>) {
-        prefs.edit()
-            .putString(MESSAGES, Ntfy.toJson(messages))
-            .putBoolean(CHECKED_ONCE, true)
-            .apply()
-    }
-
-    private companion object {
-        const val TOPIC = "topic"
-        const val MESSAGES = "messages"
-        const val CHECKED_ONCE = "checked_once"
-    }
-}
-
 object Checker {
     private const val TIMEOUT_MS = 15_000
-    private const val CHECK_EVERY_MINUTES = 15L
     private const val WORK_NAME = "check"
     private const val CHANNEL = "messages"
     private val oneAtATime = Mutex()
 
     fun schedule(context: Context) {
-        val request = PeriodicWorkRequestBuilder<CheckWorker>(CHECK_EVERY_MINUTES, TimeUnit.MINUTES)
+        val everyMinutes = Saved(context).checkEveryMinutes.toLong()
+        val request = PeriodicWorkRequestBuilder<CheckWorker>(everyMinutes, TimeUnit.MINUTES)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
         WorkManager.getInstance(context)
-            .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+            .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
     suspend fun check(context: Context): Result<Unit> = oneAtATime.withLock {

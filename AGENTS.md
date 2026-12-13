@@ -5,6 +5,8 @@ Same setup as ~/repos/move-reminder; its AGENTS.md has how to connect to the wat
 
 - Build and test: `./gradlew :app:testDebugUnitTest :app:assembleDebug` (Gradle 9.6: this machine has Java 25).
 - `Ntfy.kt` is pure Kotlin with unit tests (parsing, merging, topic rules). Change it with a test.
+- `Choices.kt` is pure too: the setting choices and caffeine timing.
+- `CaffeineService.kt` is a foreground service with a wake lock that checks every 1–5 min until a set time.
 - `Checker.kt` does the network check, storage and notifications; `MainActivity.kt` is the screen.
 - The topic is private. Never write it into the repo, a log or a commit.
 

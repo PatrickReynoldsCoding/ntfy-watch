@@ -2,12 +2,16 @@ package com.patrickreynolds.ntfywatch
 
 import android.Manifest
 import android.app.RemoteInput
+import android.content.Intent
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.inputmethod.EditorInfo
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
@@ -38,6 +43,8 @@ class MainActivity : ComponentActivity() {
     private var topic by mutableStateOf<String?>(null)
     private var messages by mutableStateOf(emptyList<Message>())
     private var status by mutableStateOf("")
+    private var caffeineUntilMs by mutableStateOf(0L)
+    private val onSavedChange = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> showSaved() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,13 +55,20 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         showSaved()
+        Saved(this).listen(onSavedChange)
         checkNow()
+    }
+
+    override fun onPause() {
+        Saved(this).stopListening(onSavedChange)
+        super.onPause()
     }
 
     private fun showSaved() {
         val saved = Saved(this)
         topic = saved.topic
         messages = saved.messages
+        caffeineUntilMs = saved.caffeineUntilMs
     }
 
     private fun checkNow() {
@@ -113,8 +127,24 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                if (topic != null) {
-                    item { CompactChip(label = { Text("Refresh") }, onClick = ::checkNow) }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(SPACE_BETWEEN_BUTTONS)) {
+                        if (topic != null) CompactChip(label = { Text("Refresh") }, onClick = ::checkNow)
+                        CompactChip(
+                            label = { Text("Settings") },
+                            onClick = { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) },
+                            colors = ChipDefaults.secondaryChipColors(),
+                        )
+                    }
+                }
+                if (Choices.isCaffeineOn(caffeineUntilMs, now * 1000)) {
+                    item {
+                        Text(
+                            "Caffeine until ${Ntfy.timeLabel(caffeineUntilMs / 1000, now, zone)}",
+                            style = MaterialTheme.typography.caption2,
+                            color = MaterialTheme.colors.primary,
+                        )
+                    }
                 }
                 if (status.isNotEmpty()) {
                     item { Text(status, style = MaterialTheme.typography.caption2, textAlign = TextAlign.Center) }
@@ -148,5 +178,6 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val TOPIC_INPUT = "topic"
+        val SPACE_BETWEEN_BUTTONS = 6.dp
     }
 }
