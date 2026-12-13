@@ -4,7 +4,8 @@ A Wear OS app for a Galaxy Watch 5 Pro (Wear OS 6). README.md says what it does.
 Same setup as ~/repos/move-reminder; its AGENTS.md has how to connect to the watch.
 
 - Build and test: `./gradlew :app:testDebugUnitTest :app:assembleDebug` (Gradle 9.6: this machine has Java 25).
-- `Ntfy.kt` is pure Kotlin with unit tests (parsing, merging, topic rules). Change it with a test.
+- `Ntfy.kt` is pure Kotlin with unit tests: parsing, topic rules, and `Inbox` (topics, messages,
+  newest id per topic, which topics had their first check). Change it with a test.
 - `Choices.kt` is pure too: the setting choices and caffeine timing.
 - `CaffeineService.kt` is a foreground service with a wake lock that checks every 1–5 min until a set time.
 - `Checker.kt` does the network check, storage and notifications; `MainActivity.kt` is the screen.

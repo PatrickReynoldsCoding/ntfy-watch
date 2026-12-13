@@ -7,23 +7,20 @@ import org.junit.Test
 
 class ChoicesTest {
     @Test
-    fun nextCyclesAndWrapsAround() {
-        assertEquals(30, Choices.next(Choices.CHECK_EVERY, 15))
-        assertEquals(15, Choices.next(Choices.CHECK_EVERY, 120))
-    }
-
-    @Test
-    fun nextStartsAtFirstForUnknownValue() {
-        assertEquals(15, Choices.next(Choices.CHECK_EVERY, 7))
-    }
-
-    @Test
     fun minutesLabelUsesHoursForWholeHours() {
         assertEquals("1 min", Choices.minutesLabel(1))
         assertEquals("30 min", Choices.minutesLabel(30))
         assertEquals("1 h", Choices.minutesLabel(60))
-        assertEquals("90 min", Choices.minutesLabel(90))
+        assertEquals("1 h 30 min", Choices.minutesLabel(90))
         assertEquals("2 h", Choices.minutesLabel(120))
+        assertEquals("12 h", Choices.minutesLabel(720))
+    }
+
+    @Test
+    fun defaultsAreAmongTheChoices() {
+        assertTrue(Choices.DEFAULT_CHECK_EVERY in Choices.CHECK_EVERY)
+        assertTrue(Choices.DEFAULT_CAFFEINE_EVERY in Choices.CAFFEINE_EVERY)
+        assertTrue(Choices.DEFAULT_CAFFEINE_FOR in Choices.CAFFEINE_FOR)
     }
 
     @Test

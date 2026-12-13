@@ -3,21 +3,26 @@ package com.patrickreynolds.ntfywatch
 import android.content.SharedPreferences
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.ListHeader
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.PositionIndicator
+import androidx.wear.compose.material.RadioButton
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Switch
 import androidx.wear.compose.material.Text
@@ -31,6 +36,7 @@ class SettingsActivity : ComponentActivity() {
     private var caffeineEvery by mutableIntStateOf(0)
     private var caffeineFor by mutableIntStateOf(0)
     private var caffeineUntilMs by mutableLongStateOf(0)
+    private var picking by mutableStateOf<Picker?>(null)
     private val onSavedChange = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> showSaved() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,9 +63,22 @@ class SettingsActivity : ComponentActivity() {
         caffeineUntilMs = saved.caffeineUntilMs
     }
 
-    private fun changeCheckEvery() {
-        saved.checkEveryMinutes = Choices.next(Choices.CHECK_EVERY, checkEvery)
-        Checker.schedule(this)
+    private fun currentMinutes(picker: Picker) = when (picker) {
+        Picker.CHECK_EVERY -> checkEvery
+        Picker.CAFFEINE_EVERY -> caffeineEvery
+        Picker.CAFFEINE_FOR -> caffeineFor
+    }
+
+    private fun pick(picker: Picker, minutes: Int) {
+        when (picker) {
+            Picker.CHECK_EVERY -> {
+                saved.checkEveryMinutes = minutes
+                Checker.schedule(this)
+            }
+            Picker.CAFFEINE_EVERY -> saved.caffeineEveryMinutes = minutes
+            Picker.CAFFEINE_FOR -> saved.caffeineForMinutes = minutes
+        }
+        picking = null
     }
 
     private fun switchCaffeine(on: Boolean) {
@@ -68,6 +87,42 @@ class SettingsActivity : ComponentActivity() {
 
     @Composable
     private fun Screen() {
+        val picker = picking
+        if (picker == null) {
+            SettingsList()
+        } else {
+            BackHandler { picking = null }
+            key(picker) { PickerList(picker) }
+        }
+    }
+
+    @Composable
+    private fun PickerList(picker: Picker) {
+        val current = currentMinutes(picker)
+        val listState = rememberScalingLazyListState(
+            initialCenterItemIndex = picker.choices.indexOf(current).coerceAtLeast(0) + 1,
+        )
+        Scaffold(
+            timeText = { TimeText() },
+            positionIndicator = { PositionIndicator(scalingLazyListState = listState) },
+        ) {
+            ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
+                item { ListHeader { Text(picker.title) } }
+                items(picker.choices) { minutes ->
+                    ToggleChip(
+                        checked = minutes == current,
+                        onCheckedChange = { pick(picker, minutes) },
+                        label = { Text(Choices.minutesLabel(minutes)) },
+                        toggleControl = { RadioButton(selected = minutes == current) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun SettingsList() {
         val listState = rememberScalingLazyListState()
         val nowMs = System.currentTimeMillis()
         val caffeineOn = Choices.isCaffeineOn(caffeineUntilMs, nowMs)
@@ -83,7 +138,7 @@ class SettingsActivity : ComponentActivity() {
         ) {
             ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
                 item { ListHeader { Text("Settings") } }
-                item { SettingChip("Check every", Choices.minutesLabel(checkEvery), ::changeCheckEvery) }
+                item { SettingChip(Picker.CHECK_EVERY, "Check every") }
                 item { ListHeader { Text("Caffeine mode") } }
                 item {
                     ToggleChip(
@@ -95,28 +150,26 @@ class SettingsActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                item {
-                    SettingChip("Check every", Choices.minutesLabel(caffeineEvery)) {
-                        saved.caffeineEveryMinutes = Choices.next(Choices.CAFFEINE_EVERY, caffeineEvery)
-                    }
-                }
-                item {
-                    SettingChip("For", Choices.minutesLabel(caffeineFor)) {
-                        saved.caffeineForMinutes = Choices.next(Choices.CAFFEINE_FOR, caffeineFor)
-                    }
-                }
+                item { SettingChip(Picker.CAFFEINE_EVERY, "Check every") }
+                item { SettingChip(Picker.CAFFEINE_FOR, "For") }
             }
         }
     }
 
     @Composable
-    private fun SettingChip(label: String, value: String, onClick: () -> Unit) {
+    private fun SettingChip(picker: Picker, label: String) {
         Chip(
             label = { Text(label) },
-            secondaryLabel = { Text(value) },
-            onClick = onClick,
+            secondaryLabel = { Text(Choices.minutesLabel(currentMinutes(picker))) },
+            onClick = { picking = picker },
             colors = ChipDefaults.secondaryChipColors(),
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+
+    private enum class Picker(val title: String, val choices: List<Int>) {
+        CHECK_EVERY("Check every", Choices.CHECK_EVERY),
+        CAFFEINE_EVERY("Caffeine: check every", Choices.CAFFEINE_EVERY),
+        CAFFEINE_FOR("Caffeine for", Choices.CAFFEINE_FOR),
     }
 }
