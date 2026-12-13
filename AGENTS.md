@@ -12,3 +12,9 @@ Same setup as ~/repos/move-reminder; its AGENTS.md has how to connect to the wat
 - The topic is private. Never write it into the repo, a log or a commit.
 
 See what the app saved: `adb exec-out run-as com.patrickreynolds.ntfywatch cat shared_prefs/ntfy.xml`
+
+## adb safety
+
+The watch drops off wireless debugging often, and this machine also runs a shared phone emulator.
+`adb -s ""` (an empty serial) falls back to the emulator. Check the serial is not empty before every
+adb step, and stop if the watch is gone.
