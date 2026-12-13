@@ -25,6 +25,7 @@ class CaffeineService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var loop: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    private var runningUntilMs = 0L
 
     override fun onBind(intent: Intent?) = null
 
@@ -40,6 +41,8 @@ class CaffeineService : Service() {
             this, NOTIFICATION_ID, notification(untilMs),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
         )
+        if (loop?.isActive == true && untilMs == runningUntilMs) return START_STICKY
+        runningUntilMs = untilMs
         stayAwakeUntil(untilMs)
         loop?.cancel()
         loop = scope.launch { checkUntil(untilMs) }
@@ -112,6 +115,13 @@ class CaffeineService : Service() {
             val saved = Saved(context)
             saved.caffeineUntilMs = Choices.caffeineUntilMs(System.currentTimeMillis(), saved.caffeineForMinutes)
             ContextCompat.startForegroundService(context, Intent(context, CaffeineService::class.java))
+        }
+
+        fun resumeIfOn(context: Context) {
+            if (!Choices.isCaffeineOn(Saved(context).caffeineUntilMs, System.currentTimeMillis())) return
+            runCatching {
+                ContextCompat.startForegroundService(context, Intent(context, CaffeineService::class.java))
+            }
         }
 
         fun stop(context: Context) {
