@@ -29,7 +29,9 @@ import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
 import androidx.wear.input.RemoteInputIntentHelper
 import androidx.wear.input.wearableExtender
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class TopicsActivity : ComponentActivity() {
     private lateinit var saved: Saved
@@ -54,7 +56,10 @@ class TopicsActivity : ComponentActivity() {
         saved.inbox = saved.inbox.add(topic)
         topics = saved.inbox.topics
         status = ""
-        lifecycleScope.launch { Checker.check(this@TopicsActivity) }
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) { DriveTopics.syncIfSignedIn(this@TopicsActivity) }
+            Checker.check(this@TopicsActivity)
+        }
     }
 
     private fun tapTopic(topic: String) {
@@ -65,6 +70,7 @@ class TopicsActivity : ComponentActivity() {
         saved.inbox = saved.inbox.remove(topic)
         topics = saved.inbox.topics
         aboutToRemove = null
+        lifecycleScope.launch { withContext(Dispatchers.IO) { DriveTopics.syncIfSignedIn(this@TopicsActivity) } }
     }
 
     @Composable

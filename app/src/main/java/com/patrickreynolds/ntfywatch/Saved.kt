@@ -2,6 +2,7 @@ package com.patrickreynolds.ntfywatch
 
 import android.content.Context
 import android.content.SharedPreferences
+import org.json.JSONArray
 
 class Saved(context: Context) {
     private val prefs = context.getSharedPreferences("ntfy", Context.MODE_PRIVATE)
@@ -30,6 +31,17 @@ class Saved(context: Context) {
         get() = prefs.getLong(CAFFEINE_UNTIL, 0)
         set(value) = prefs.edit().putLong(CAFFEINE_UNTIL, value).apply()
 
+    /** Topics (all on ntfy.sh) the watch had at its last Drive sync. */
+    var syncedTopics: Set<TopicKey>
+        get() = prefs.getString(SYNCED_TOPICS, null)
+            ?.let { JSONArray(it) }
+            ?.let { json -> (0 until json.length()).map { TopicKey(Ntfy.SERVER, json.getString(it)) }.toSet() }
+            ?: emptySet()
+        set(value) = prefs.edit().putString(SYNCED_TOPICS, JSONArray(value.map { it.topic }).toString()).apply()
+    var lastDriveSyncMs: Long
+        get() = prefs.getLong(LAST_DRIVE_SYNC, 0)
+        set(value) = prefs.edit().putLong(LAST_DRIVE_SYNC, value).apply()
+
     fun listen(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
         prefs.registerOnSharedPreferenceChangeListener(listener)
 
@@ -45,5 +57,7 @@ class Saved(context: Context) {
         const val CAFFEINE_EVERY = "caffeine_every_minutes"
         const val CAFFEINE_FOR = "caffeine_for_minutes"
         const val CAFFEINE_UNTIL = "caffeine_until_ms"
+        const val SYNCED_TOPICS = "drive_synced_topics"
+        const val LAST_DRIVE_SYNC = "drive_last_sync_ms"
     }
 }

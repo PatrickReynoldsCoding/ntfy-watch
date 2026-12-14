@@ -99,6 +99,8 @@ object Checker {
 }
 
 class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result =
-        if (Checker.check(applicationContext).isSuccess) Result.success() else Result.retry()
+    override suspend fun doWork(): Result {
+        withContext(Dispatchers.IO) { DriveTopics.syncIfSignedIn(applicationContext) }
+        return if (Checker.check(applicationContext).isSuccess) Result.success() else Result.retry()
+    }
 }

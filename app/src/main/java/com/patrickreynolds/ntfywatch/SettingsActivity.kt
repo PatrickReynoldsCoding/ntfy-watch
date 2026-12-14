@@ -5,6 +5,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
+import com.google.android.gms.auth.api.identity.AuthorizationResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,6 +43,14 @@ class SettingsActivity : ComponentActivity() {
     private var caffeineFor by mutableIntStateOf(0)
     private var caffeineUntilMs by mutableLongStateOf(0)
     private var picking by mutableStateOf<Picker?>(null)
+    private var driveStatus by mutableStateOf("")
+    private val signIn = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        if (result.resultCode == RESULT_OK) {
+            syncWith(DriveTopics.resultFromIntent(this, result.data))
+        } else {
+            driveStatus = "Sign-in cancelled"
+        }
+    }
     private val onSavedChange = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> showSaved() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,6 +77,11 @@ class SettingsActivity : ComponentActivity() {
         caffeineUntilMs = saved.caffeineUntilMs
     }
 
+    private fun driveSummary(): String {
+        val last = saved.lastDriveSyncMs
+        return if (last == 0L) "Not synced yet" else "Last " + Ntfy.timeLabel(last / 1000, System.currentTimeMillis() / 1000, ZoneId.systemDefault())
+    }
+
     private fun currentMinutes(picker: Picker) = when (picker) {
         Picker.CHECK_EVERY -> checkEvery
         Picker.CAFFEINE_EVERY -> caffeineEvery
@@ -79,6 +98,32 @@ class SettingsActivity : ComponentActivity() {
             Picker.CAFFEINE_FOR -> saved.caffeineForMinutes = minutes
         }
         picking = null
+    }
+
+    private fun startDriveSync() {
+        driveStatus = "Syncing..."
+        lifecycleScope.launch(Dispatchers.IO) {
+            runCatching { DriveTopics.authorize(this@SettingsActivity) }
+                .onSuccess { syncWith(it) }
+                .onFailure { driveStatus = "Failed: ${it.message}" }
+        }
+    }
+
+    private fun syncWith(authorization: AuthorizationResult) {
+        val pendingIntent = authorization.pendingIntent
+        if (authorization.hasResolution() && pendingIntent != null) {
+            runOnUiThread { signIn.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build()) }
+            return
+        }
+        val token = authorization.accessToken
+        if (token == null) {
+            driveStatus = "Google gave no access"
+            return
+        }
+        lifecycleScope.launch(Dispatchers.IO) {
+            driveStatus = runCatching { DriveTopics.sync(this@SettingsActivity, token) }
+                .fold({ "Synced: +${it.added} -${it.removed}" }, { "Failed: ${it.message}" })
+        }
     }
 
     private fun switchCaffeine(on: Boolean) {
@@ -152,6 +197,16 @@ class SettingsActivity : ComponentActivity() {
                 }
                 item { SettingChip(Picker.CAFFEINE_EVERY, "Check every") }
                 item { SettingChip(Picker.CAFFEINE_FOR, "For") }
+                item { ListHeader { Text("Google Drive") } }
+                item {
+                    Chip(
+                        label = { Text("Sync topics") },
+                        secondaryLabel = { Text(driveStatus.ifEmpty { driveSummary() }) },
+                        onClick = ::startDriveSync,
+                        colors = ChipDefaults.secondaryChipColors(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         }
     }
