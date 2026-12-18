@@ -10,7 +10,9 @@ reach your watch even when your phone is away. Unofficial; not made by the ntfy 
 - **Caffeine mode** (in Settings) checks much more often for a while: every 1 to 10 minutes,
   for 15 min up to 12 h. It keeps the watch awake to do so, so it uses more battery.
   A notification with a **Stop** button shows while it runs.
-- Each new message buzzes as a notification. The app keeps the last 30.
+- New messages show as notifications and buzz your wrist, with no sound. They stay quiet in Do Not
+  Disturb. The app keeps the last 30 messages.
+- If the app's notifications are switched off, the main screen says so; tap it to open the setting.
 - The first check of a new topic fills the list from the last 12 hours without buzzing.
 
 ## Install

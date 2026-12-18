@@ -1,6 +1,5 @@
 package com.patrickreynolds.ntfywatch
 
-import android.Manifest
 import android.app.RemoteInput
 import android.os.Bundle
 import android.view.inputmethod.EditorInfo
@@ -79,7 +78,6 @@ class TopicsActivity : ComponentActivity() {
             val answers = result.data?.let { RemoteInput.getResultsFromIntent(it) }
             add(answers?.getCharSequence(TOPIC_INPUT)?.toString())
         }
-        val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
         val listState = rememberScalingLazyListState()
 
         Scaffold(
@@ -105,7 +103,6 @@ class TopicsActivity : ComponentActivity() {
                         secondaryLabel = { Text("Type or say it") },
                         onClick = {
                             aboutToRemove = null
-                            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
                             askTopic.launch(topicInputIntent())
                         },
                         modifier = Modifier.fillMaxWidth(),

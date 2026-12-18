@@ -1,10 +1,14 @@
 package com.patrickreynolds.ntfywatch
 
+import android.Manifest
 import android.content.Intent
 import android.content.SharedPreferences
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
@@ -37,12 +42,17 @@ class MainActivity : ComponentActivity() {
     private var messages by mutableStateOf(emptyList<Message>())
     private var status by mutableStateOf("")
     private var caffeineUntilMs by mutableStateOf(0L)
+    private var notificationsOn by mutableStateOf(true)
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { showSaved() }
     private val onSavedChange = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> showSaved() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Checker.schedule(this)
         setContent { MaterialTheme { Screen() } }
+        if (savedInstanceState == null && !areNotificationsOn() && Build.VERSION.SDK_INT >= 33) {
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     override fun onResume() {
@@ -63,6 +73,16 @@ class MainActivity : ComponentActivity() {
         topics = saved.inbox.topics
         messages = saved.inbox.messages
         caffeineUntilMs = saved.caffeineUntilMs
+        notificationsOn = areNotificationsOn()
+    }
+
+    private fun areNotificationsOn() = NotificationManagerCompat.from(this).areNotificationsEnabled()
+
+    private fun openNotificationSettings() {
+        val settings = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        runCatching { startActivity(settings) }
+            .onFailure { status = "Open the watch's Settings, then Notifications" }
     }
 
     private fun checkNow() {
@@ -98,6 +118,21 @@ class MainActivity : ComponentActivity() {
         ) {
             ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
                 item { ListHeader { Text("ntfy") } }
+                if (!notificationsOn) {
+                    item {
+                        Chip(
+                            label = { Text("Notifications are off") },
+                            secondaryLabel = { Text("No buzzes. Tap to fix") },
+                            onClick = ::openNotificationSettings,
+                            colors = ChipDefaults.chipColors(
+                                backgroundColor = MaterialTheme.colors.error,
+                                contentColor = MaterialTheme.colors.onError,
+                                secondaryContentColor = MaterialTheme.colors.onError,
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
                 item {
                     Chip(
                         label = { Text("Topics") },

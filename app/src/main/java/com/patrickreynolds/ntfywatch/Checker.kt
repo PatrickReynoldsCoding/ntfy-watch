@@ -1,15 +1,13 @@
 package com.patrickreynolds.ntfywatch
 
-import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -28,7 +26,8 @@ import java.util.concurrent.TimeUnit
 object Checker {
     private const val TIMEOUT_MS = 15_000
     private const val WORK_NAME = "check"
-    private const val CHANNEL = "messages"
+    private const val CHANNEL = "messages_buzzed_by_app"
+    private const val OLD_CHANNEL = "messages"
     private val oneAtATime = Mutex()
 
     fun schedule(context: Context) {
@@ -55,7 +54,7 @@ object Checker {
                 toNotify += fresh
             }
             saved.inbox = inbox
-            toNotify.forEach { notify(context, it) }
+            notifyAndBuzz(context, toNotify)
             results.values.firstOrNull { it.isFailure }?.map {} ?: Result.success(Unit)
         }
     }
@@ -73,14 +72,28 @@ object Checker {
         }
     }
 
-    private fun notify(context: Context, message: Message) {
-        val allowed = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
-        if (!allowed) return
+    private fun notifyAndBuzz(context: Context, messages: List<Message>) {
+        if (messages.isEmpty() || !NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+        createChannel(context)
+        messages.forEach { notify(context, it) }
+        // Buzz last: posting a notification can cut short a buzz that's already playing.
+        Buzz.newMessage(context)
+    }
+
+    /** Silent, because [Buzz] does the buzzing. A channel keeps its first settings, so this needed a new id. */
+    private fun createChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
+        manager.deleteNotificationChannel(OLD_CHANNEL)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Messages", NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel(CHANNEL, "Messages", NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(null, null)
+                enableVibration(false)
+            }
         )
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun notify(context: Context, message: Message) {
         val open = PendingIntent.getActivity(
             context, 0,
             Intent(context, MainActivity::class.java),

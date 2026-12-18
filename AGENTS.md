@@ -13,6 +13,18 @@ Same setup as ~/repos/move-reminder; its AGENTS.md has how to connect to the wat
 
 See what the app saved: `adb exec-out run-as com.patrickreynolds.ntfywatch cat shared_prefs/ntfy.xml`
 
+## Buzzing
+
+- A notification alone makes a sound on the Galaxy Watch but no vibration (tested 18 Dec 2026), so
+  `Buzz.kt` vibrates directly with `USAGE_ALARM`. That gets through Do Not Disturb, so it checks that first.
+- No notifications at all? `dumpsys package com.patrickreynolds.ntfywatch | grep POST_NOTIFICATIONS`
+  must say `granted=true`. A fresh install resets it.
+- Did it buzz? `dumpsys vibrator_manager | grep ntfywatch` lists each vibration.
+- Signing: the copy on the watch (installed 14 Dec 2026) was signed on another computer, and Drive sync
+  is tied to that key. If `adb install -r` says the signatures don't match, don't uninstall (that loses
+  the topics and Drive sign-in); build on the computer that has the key. To test from here, add a
+  temporary `applicationIdSuffix` and install a copy next to it.
+
 ## adb safety
 
 The watch drops off wireless debugging often, and this machine also runs a shared phone emulator.
