@@ -21,6 +21,7 @@ Download `ntfy-watch.apk` from the latest release, then with the watch on wirele
 
 ```
 adb install -r ntfy-watch.apk
+sleep 10   # on a first install, the Galaxy Wearable phone app switches notifications off after a second
 adb shell pm grant com.patrickreynolds.ntfywatch android.permission.POST_NOTIFICATIONS
 ```
 
