@@ -3,15 +3,19 @@
 A Wear OS app for a Galaxy Watch 5 Pro (Wear OS 6). README.md says what it does.
 Same setup as ~/repos/move-reminder; its AGENTS.md has how to connect to the watch.
 
-- Build and test: `./gradlew :app:testDebugUnitTest :app:assembleDebug` (Gradle 9.6: this machine has Java 25).
+- Build and test: `./gradlew :app:testDebugUnitTest :app:assembleRelease` (Gradle 9.6: this machine has Java 25).
+- **Put the release build on the watch, not debug.** Android won't precompile a debug build, so scrolling is
+  slow. Release is signed with the debug key, so either build installs over the other and keeps the data.
+  Precompile it: `adb shell cmd package compile -m speed -f com.patrickreynolds.ntfywatch`.
 - `Ntfy.kt` is pure Kotlin with unit tests: parsing, topic rules, and `Inbox` (topics, messages,
   newest id per topic, which topics had their first check). Change it with a test.
 - `Choices.kt` is pure too: the setting choices and caffeine timing.
-- `CaffeineService.kt` is a foreground service with a wake lock that checks every 1–5 min until a set time.
+- `Caffeine.kt` checks every 1–10 min until a set time, with an exact alarm for each check. No foreground service,
+  on purpose: Android makes those show a notification all the time, and the user doesn't want one.
 - `Checker.kt` does the network check, storage and notifications; `MainActivity.kt` is the screen.
 - The topic is private. Never write it into the repo, a log or a commit.
 
-See what the app saved: `adb exec-out run-as com.patrickreynolds.ntfywatch cat shared_prefs/ntfy.xml`
+See what the app saved (debug build only: install it over the release, then put the release back): `adb exec-out run-as com.patrickreynolds.ntfywatch cat shared_prefs/ntfy.xml`
 
 ## Buzzing
 

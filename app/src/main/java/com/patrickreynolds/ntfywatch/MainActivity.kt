@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         showSaved()
         Saved(this).listen(onSavedChange)
-        CaffeineService.resumeIfOn(this)
+        Caffeine.scheduleNext(this)
         checkNow()
     }
 

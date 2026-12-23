@@ -8,8 +8,8 @@ reach your watch even when your phone is away. Unofficial; not made by the ntfy 
 - The watch checks ntfy.sh every 15 minutes (change it in **Settings**: 15 min up to 12 h;
   Wear OS may stretch it to save battery), and every time you open the app. **Refresh** checks now.
 - **Caffeine mode** (in Settings) checks much more often for a while: every 1 to 10 minutes,
-  for 15 min up to 12 h. It keeps the watch awake to do so, so it uses more battery.
-  A notification with a **Stop** button shows while it runs.
+  for 15 min up to 12 h. Each check wakes the watch, so it uses more battery.
+  The main screen shows when it ends; switch it off in Settings.
 - New messages show as notifications and buzz your wrist, with no sound. They stay quiet in Do Not
   Disturb. The app keeps the last 30 messages.
 - If the app's notifications are switched off, the main screen says so; tap it to open the setting.
@@ -30,10 +30,10 @@ adb shell pm grant com.patrickreynolds.ntfywatch android.permission.POST_NOTIFIC
 Needs the Android SDK (API 35) and Java 17 or newer.
 
 ```
-./gradlew :app:testDebugUnitTest :app:assembleDebug
+./gradlew :app:testDebugUnitTest :app:assembleRelease
 ```
 
-The APK lands in `app/build/outputs/apk/debug/`.
+The APK lands in `app/build/outputs/apk/release/`, signed with your debug key.
 
 ## Drive sync (shares topics with the better-nfty phone app)
 

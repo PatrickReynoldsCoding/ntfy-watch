@@ -12,9 +12,19 @@ android {
         applicationId = "com.patrickreynolds.ntfywatch"
         minSdk = 30
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.3.2"
+        versionCode = 6
+        versionName = "0.4.0"
     }
+    buildTypes {
+        release {
+            // The debug key, so it installs over a debug build (and back) and keeps the app's data.
+            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+    }
+    // Lint in this Android plugin (8.7) can't run on Java 25, the only one on the Linux machine.
+    lint { checkReleaseBuilds = false }
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

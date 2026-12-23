@@ -7,6 +7,6 @@ import android.content.Intent
 class RestartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Checker.schedule(context)
-        CaffeineService.resumeIfOn(context)
+        Caffeine.scheduleNext(context)
     }
 }

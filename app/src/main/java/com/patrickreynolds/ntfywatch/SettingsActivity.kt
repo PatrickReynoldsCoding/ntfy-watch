@@ -94,7 +94,10 @@ class SettingsActivity : ComponentActivity() {
                 saved.checkEveryMinutes = minutes
                 Checker.schedule(this)
             }
-            Picker.CAFFEINE_EVERY -> saved.caffeineEveryMinutes = minutes
+            Picker.CAFFEINE_EVERY -> {
+                saved.caffeineEveryMinutes = minutes
+                Caffeine.scheduleNext(this)
+            }
             Picker.CAFFEINE_FOR -> saved.caffeineForMinutes = minutes
         }
         picking = null
@@ -127,7 +130,7 @@ class SettingsActivity : ComponentActivity() {
     }
 
     private fun switchCaffeine(on: Boolean) {
-        if (on) CaffeineService.start(this) else CaffeineService.stop(this)
+        if (on) Caffeine.start(this) else Caffeine.stop(this)
     }
 
     @Composable

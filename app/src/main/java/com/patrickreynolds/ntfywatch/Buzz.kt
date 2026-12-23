@@ -14,7 +14,7 @@ import android.os.VibratorManager
  * Alarm buzzes come through Do Not Disturb, so this checks that itself first.
  */
 object Buzz {
-    private val NEW_MESSAGE = longArrayOf(0, 400, 200, 400)
+    val NEW_MESSAGE = longArrayOf(0, 400, 200, 400)
     private const val PLAY_ONCE = -1
 
     fun newMessage(context: Context) {
